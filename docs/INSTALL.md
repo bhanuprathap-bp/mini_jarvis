@@ -59,5 +59,9 @@ Offline mode uses the built-in model through an app-private socket. To use Termu
 ## 6. Logs for me if something misbehaves
 
 Tags: `JarvisLatency` (stage timings incl. first speech), `JarvisTiming` (model requests, stream first-token time), `EmbeddedRuntime`,
-`LocalServer`, `FastAction`, `VoiceInput`, `PhoneAgent`. The runtime's own log is `llama.log` in the app's files folder.
-They contain stage names and timings, not what you said.
+`LocalServer`, `FastAction`, `VoiceInput`, `PhoneAgent`. On Android 10+, the embedded runtime log is
+`/storage/emulated/0/Download/JarvisLogs/llama.log`; Termux writes
+`/storage/emulated/0/Download/JarvisLogs/llama-termux.log`.
+The Termux log needs shared-storage access (`termux-setup-storage`). If that is unavailable, Termux falls back to `~/.jarvis/llama.log`.
+The embedded runtime falls back to the app's private files on Android versions below 10 or if Downloads cannot be written.
+These logs are visible to other apps and contain server diagnostics; review them before sharing.

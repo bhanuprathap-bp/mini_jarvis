@@ -31,6 +31,7 @@ class EmbeddedRuntime private constructor(context: Context) {
 
     private val app = context.applicationContext
     private val settings = Settings(app)
+    private val runtimeLog by lazy { RuntimeLog(app, File(app.filesDir, "llama.log")) }
     private val lock = Any()
     private val downloadRunning = AtomicBoolean(false)
 
@@ -155,7 +156,7 @@ class EmbeddedRuntime private constructor(context: Context) {
         val child = synchronized(lock) {
             if (owners.isEmpty()) return false
             if (RuntimePolicy.giveUp(crashes)) {
-                set(Status(Phase.FAILED, "The on-device model keeps crashing. See ${logFile().name} in the app's files."))
+                set(Status(Phase.FAILED, "The on-device model keeps crashing. See Downloads/JarvisLogs/llama.log, or app files if unavailable."))
                 return false
             }
             process?.takeIf { it.isAlive } ?: spawn(bin) ?: return false
@@ -283,19 +284,15 @@ class EmbeddedRuntime private constructor(context: Context) {
 
     // ---- bookkeeping ----
 
-    private fun logFile() = File(app.filesDir, "llama.log")
-
-    private fun lastLogLine(): String = runCatching { logFile().readLines().lastOrNull { it.isNotBlank() }.orEmpty().take(160) }.getOrDefault("")
+    private fun lastLogLine(): String = runtimeLog.lastLine()
 
     private fun drainToLog(p: Process) {
         Thread({
             try {
-                val log = logFile()
-                if (log.length() > 1_000_000) log.renameTo(File(log.path + ".1"))
-                log.appendText("--- start ${java.util.Date()} ---\n")
-                p.inputStream.bufferedReader().useLines { lines -> lines.forEach { log.appendText(it + "\n") } }
-            } catch (_: Exception) {
-                // process ended
+                runtimeLog.append("--- start ${java.util.Date()} ---\n")
+                p.inputStream.bufferedReader().useLines { lines -> lines.forEach { runtimeLog.append(it + "\n") } }
+            } catch (e: Exception) {
+                Log.e(TAG, "could not read llama-server output", e)
             }
         }, "jarvis-runtime-log").apply { isDaemon = true; start() }
     }
