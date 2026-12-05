@@ -13,6 +13,11 @@ backup() { [ -e "$1" ] && cp -p "$1" "$1.bak-$STAMP" && echo "  backed up $1"; }
 
 mkdir -p "$DEST" "$HOME/.termux/boot"
 
+if [ ! -d "$HOME/storage/downloads" ] && command -v termux-setup-storage >/dev/null 2>&1; then
+  echo "Grant Termux shared-storage access so its llama log can go in Downloads/JarvisLogs."
+  termux-setup-storage
+fi
+
 echo "1. Scripts -> $DEST"
 for f in llama-supervisor.sh start-llama.sh status.sh; do
   backup "$DEST/$f"
@@ -32,6 +37,7 @@ CTX=4096        # prompt + answer budget. The phone-control prompt is long; 2048
 THREADS=4
 PARALLEL=1      # one conversation at a time: less memory, and the prompt cache stays warm
 CACHE_RAM=512   # MiB of prompt cache (llama.cpp's default is far larger than this phone's free RAM)
+LOG_DIR="\$HOME/storage/downloads/JarvisLogs"
 EXTRA_ARGS=""
 CONF
   echo "  wrote defaults (model path: ~/jarvis/models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf)"
@@ -73,4 +79,5 @@ Done. Two things Android asks you to do yourself:
   a) Settings > Apps > Jarvis > Permissions > Additional permissions: allow "Run commands in Termux environment".
   b) Settings > Battery: set both Termux and Jarvis to "Unrestricted" (and allow auto-launch / background activity on Realme).
 Check at any time with:  bash ~/.jarvis/status.sh
+Logs: /storage/emulated/0/Download/JarvisLogs/llama-termux.log
 NEXT
