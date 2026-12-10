@@ -642,7 +642,8 @@ class JarvisService : Service() {
     private fun typeOf(c: FastCommand) = when (c) {
         is FastCommand.Volume, is FastCommand.Flashlight, is FastCommand.Media, is FastCommand.Ask,
         is FastCommand.SetMode, is FastCommand.SetLanguage, is FastCommand.SetAlarm, is FastCommand.SetTimer,
-        FastCommand.Screenshot, FastCommand.LockScreen, is FastCommand.RuntimeControl,
+        FastCommand.Screenshot, FastCommand.LockScreen, is FastCommand.RuntimeControl, is FastCommand.CompanionCommand,
+        is FastCommand.Reminder,
         -> TaskType.INSTANT
         else -> TaskType.PHONE
     }
@@ -888,6 +889,8 @@ class JarvisService : Service() {
 
     private fun needsUnlock(c: FastCommand) = when (c) {
         is FastCommand.Volume, is FastCommand.Flashlight, is FastCommand.Media, is FastCommand.Ask,
+        is FastCommand.CompanionCommand,
+        is FastCommand.Reminder,
         -> false
         else -> true
     }

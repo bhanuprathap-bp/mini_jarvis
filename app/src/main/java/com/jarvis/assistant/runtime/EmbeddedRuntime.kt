@@ -156,7 +156,7 @@ class EmbeddedRuntime private constructor(context: Context) {
         val child = synchronized(lock) {
             if (owners.isEmpty()) return false
             if (RuntimePolicy.giveUp(crashes)) {
-                set(Status(Phase.FAILED, "The on-device model keeps crashing. See Downloads/JarvisLogs/llama.log, or app files if unavailable."))
+                set(Status(Phase.FAILED, crashMessage()))
                 return false
             }
             process?.takeIf { it.isAlive } ?: spawn(bin) ?: return false
@@ -250,7 +250,7 @@ class EmbeddedRuntime private constructor(context: Context) {
                         RuntimePolicy.Action.KILL_HUNG -> { Log.w(TAG, "server not answering: restarting it"); p?.destroyForcibly(); failedChecks = 0 }
                         RuntimePolicy.Action.RESTART -> {
                             crashes++
-                            if (RuntimePolicy.giveUp(crashes)) { set(Status(Phase.FAILED, "The on-device model keeps crashing.")); return@Thread }
+                            if (RuntimePolicy.giveUp(crashes)) { set(Status(Phase.FAILED, crashMessage())); return@Thread }
                             Log.w(TAG, "server exited: restarting (crash $crashes)")
                             Thread.sleep(RuntimePolicy.restartDelayMs(crashes))
                             synchronized(lock) {
@@ -285,6 +285,11 @@ class EmbeddedRuntime private constructor(context: Context) {
     // ---- bookkeeping ----
 
     private fun lastLogLine(): String = runtimeLog.lastLine()
+
+    private fun crashMessage(): String {
+        val lastLine = lastLogLine().ifBlank { "No server output was captured." }
+        return "The on-device model keeps crashing. Last log: $lastLine. Full log: Downloads/JarvisLogs/llama.log, or app files if unavailable."
+    }
 
     private fun drainToLog(p: Process) {
         Thread({

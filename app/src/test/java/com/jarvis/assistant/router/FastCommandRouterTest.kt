@@ -183,6 +183,20 @@ class FastCommandRouterTest {
         assertNull(p("download a movie"))
     }
 
+    @Test fun companionCommands() {
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.ADD_TASK, "finish report"), p("add task finish report"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.LIST_TASKS), p("show my tasks"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.COMPLETE_TASK, "finish report"), p("complete task finish report"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.JOURNAL, "Today was productive"), p("journal Today was productive"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.EXPENSE, "coffee", 350), p("spent 3.50 on coffee"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.INCOME, "salary", 250000), p("income 2500 from salary"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.FINANCE_TOTAL), p("show finance"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.ADD_LIST, "milk"), p("add to my grocery list milk"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.SHOW_LIST), p("show grocery list"))
+        assertEquals(FastCommand.CompanionCommand(CompanionAction.CHECK_LIST, "milk"), p("check off milk"))
+        assertEquals(FastCommand.Reminder("start study", 18, 30), p("remind me to start study at 6:30 pm"))
+    }
+
     @Test fun conversationIsNotACommand() {
         assertNull(p("what is the capital of france"))
         assertNull(p("tell me a joke"))

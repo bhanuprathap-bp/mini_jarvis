@@ -6,6 +6,7 @@ enum class VolumeChange { UP, DOWN, MUTE, UNMUTE, SET }
 enum class MediaAction { PLAY, PAUSE, NEXT, PREVIOUS }
 enum class QueryKind { TIME, DATE, BATTERY }
 enum class RuntimeAction { DOWNLOAD, STATUS }
+enum class CompanionAction { ADD_TASK, LIST_TASKS, COMPLETE_TASK, JOURNAL, EXPENSE, INCOME, FINANCE_TOTAL, ADD_LIST, SHOW_LIST, CHECK_LIST }
 
 /** Things Jarvis can do straight away, without asking a language model. */
 sealed interface FastCommand {
@@ -45,6 +46,13 @@ sealed interface FastCommand {
 
     /** "download the offline model" / "is the local model running". */
     data class RuntimeControl(val action: RuntimeAction) : FastCommand
+    data class CompanionCommand(
+        val action: CompanionAction,
+        val text: String = "",
+        val cents: Long = 0L,
+        val category: String = "",
+    ) : FastCommand
+    data class Reminder(val text: String, val hour: Int, val minute: Int) : FastCommand
 }
 
 /** Commands about Jarvis's own memory. Only ever created from what the user said, never from model or screen text. */

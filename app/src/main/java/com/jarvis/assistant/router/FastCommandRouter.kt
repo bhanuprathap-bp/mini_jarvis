@@ -95,7 +95,7 @@ object FastCommandRouter {
         return mode(t) ?: language(t, words) ?: runtime(t)
             ?: press(t) ?: screenshotOrLock(t) ?: scroll(words)
             ?: volume(t, words) ?: flashlight(words) ?: media(words)
-            ?: query(t) ?: timerOrAlarm(t, words) ?: dial(t) ?: callContact(t)
+            ?: query(t) ?: companion(t) ?: reminder(t) ?: timerOrAlarm(t, words) ?: dial(t) ?: callContact(t)
             ?: settingsPage(t, words) ?: camera(t)
             ?: playYouTube(t)
             ?: open(t)
@@ -213,6 +213,56 @@ object FastCommandRouter {
         DATE.matches(t) -> FastCommand.Ask(QueryKind.DATE)
         BATTERY.matches(t) -> FastCommand.Ask(QueryKind.BATTERY)
         else -> null
+    }
+
+    private fun companion(t: String): FastCommand? {
+        fun textAfter(vararg prefixes: String): String? =
+            prefixes.firstNotNullOfOrNull { p -> t.removePrefix(p).trim().takeIf { t.startsWith(p) } }
+                ?.takeIf { it.isNotBlank() && it.length <= 240 }
+        textAfter("add task ", "remember task ", "task ")?.let { return FastCommand.CompanionCommand(CompanionAction.ADD_TASK, it) }
+        textAfter("finish task ", "complete task ", "done with task ")?.let { return FastCommand.CompanionCommand(CompanionAction.COMPLETE_TASK, it) }
+        if (t in setOf("show tasks", "list tasks", "my tasks", "what are my tasks", "what should i do")) {
+            return FastCommand.CompanionCommand(CompanionAction.LIST_TASKS)
+        }
+        textAfter("journal ", "journal entry ", "write in my journal ")?.let { return FastCommand.CompanionCommand(CompanionAction.JOURNAL, it) }
+        textAfter("add to my grocery list ", "add to grocery list ", "add to my buy list ", "buy list add ")?.let {
+            return FastCommand.CompanionCommand(CompanionAction.ADD_LIST, it)
+        }
+        if (t in setOf("show grocery list", "show my grocery list", "show buy list", "what is on my grocery list")) {
+            return FastCommand.CompanionCommand(CompanionAction.SHOW_LIST)
+        }
+        textAfter("got ", "bought ", "check grocery item ", "check off ")?.let { return FastCommand.CompanionCommand(CompanionAction.CHECK_LIST, it) }
+        val money = Regex("""^(?:spent|expense|record expense|add expense)\s+(\d+(?:\.\d{1,2})?)(?:\s+(?:on|for)\s+(.+))?$""").matchEntire(t)
+        if (money != null) {
+            return FastCommand.CompanionCommand(
+                CompanionAction.EXPENSE, money.groupValues[2].trim(),
+                (money.groupValues[1].toDouble() * 100).toLong(),
+            )
+        }
+        val income = Regex("""^(?:income|earned|record income)\s+(\d+(?:\.\d{1,2})?)(?:\s+(?:from|for)\s+(.+))?$""").matchEntire(t)
+        if (income != null) {
+            return FastCommand.CompanionCommand(
+                CompanionAction.INCOME, income.groupValues[2].trim(),
+                (income.groupValues[1].toDouble() * 100).toLong(),
+            )
+        }
+        if (t in setOf("how much did i spend", "show my expenses", "finance total", "show finance")) {
+            return FastCommand.CompanionCommand(CompanionAction.FINANCE_TOTAL)
+        }
+        return null
+    }
+
+    private fun reminder(t: String): FastCommand? {
+        val m = Regex("""^remind me to (.+) at (\d{1,2})(?::(\d{2}))?\s*(am|pm)?$""").matchEntire(t) ?: return null
+        val text = m.groupValues[1].trim().takeIf { it.isNotBlank() && it.length <= 160 } ?: return null
+        var hour = m.groupValues[2].toIntOrNull() ?: return null
+        val minute = m.groupValues[3].ifBlank { "0" }.toIntOrNull() ?: return null
+        if (minute !in 0..59 || hour !in 0..23) return null
+        when (m.groupValues[4]) {
+            "pm" -> if (hour < 12) hour += 12
+            "am" -> if (hour == 12) hour = 0
+        }
+        return FastCommand.Reminder(text, hour, minute)
     }
 
     private fun durationSeconds(t: String): Int {

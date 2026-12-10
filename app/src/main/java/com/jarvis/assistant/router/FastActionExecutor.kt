@@ -25,6 +25,7 @@ import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.apps.AppAction
 import com.jarvis.assistant.apps.ScreenItem
 import com.jarvis.assistant.apps.YouTubeAction
+import com.jarvis.assistant.companion.CompanionStore
 import com.jarvis.assistant.contacts.ContactEntry
 import com.jarvis.assistant.contacts.ContactMatcher
 import com.jarvis.assistant.contacts.ContactResolver
@@ -39,6 +40,9 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 import android.provider.Settings as AndroidSettings
+import android.app.AlarmManager
+import android.app.PendingIntent
+import com.jarvis.assistant.companion.ReminderReceiver
 
 /**
  * Runs [FastCommand]s with direct Android APIs: intents, AudioManager, the camera flash, media keys and the
@@ -80,6 +84,7 @@ class FastActionExecutor(
     }
 
     private val resolver by lazy { ContactResolver(app) }
+    private val companion by lazy { CompanionStore(app) }
 
     /**
      * [asker] speaks a question and returns what the user answers (null if nothing). It is used for "which one?" and
@@ -166,6 +171,50 @@ class FastActionExecutor(
         is FastCommand.SetMode -> setMode(cmd.mode)
         is FastCommand.SetLanguage -> setLanguage(cmd.lang)
         is FastCommand.RuntimeControl -> runtimeControl(cmd.action)
+        is FastCommand.CompanionCommand -> companion(cmd)
+        is FastCommand.Reminder -> reminder(cmd)
+    }
+
+    private fun reminder(cmd: FastCommand.Reminder): Result {
+        val calendar = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.HOUR_OF_DAY, cmd.hour)
+            set(java.util.Calendar.MINUTE, cmd.minute)
+            set(java.util.Calendar.SECOND, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(java.util.Calendar.DATE, 1)
+        }
+        val intent = Intent(app, ReminderReceiver::class.java)
+            .setAction(ReminderReceiver.ACTION)
+            .putExtra(ReminderReceiver.EXTRA_TEXT, cmd.text)
+        val pending = PendingIntent.getBroadcast(
+            app, (cmd.text + calendar.timeInMillis).hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val alarms = app.getSystemService(AlarmManager::class.java)
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pending)
+        return Result(true, true, "I will remind you at ${String.format(Locale.getDefault(), "%02d:%02d", cmd.hour, cmd.minute)}.")
+    }
+
+    private fun companion(cmd: FastCommand.CompanionCommand): Result {
+        fun money(cents: Long) = String.format(Locale.getDefault(), "%.2f", cents / 100.0)
+        return when (cmd.action) {
+            CompanionAction.ADD_TASK -> if (companion.addTask(cmd.text)) Result(true, true, "Task added: ${cmd.text}.") else Result(true, false, "I couldn't add that task.")
+            CompanionAction.LIST_TASKS -> {
+                val items = companion.listTasks()
+                Result(true, true, if (items.isEmpty()) "You have no open tasks." else "Your tasks are: ${items.take(5).joinToString(", ")}.")
+            }
+            CompanionAction.COMPLETE_TASK -> if (companion.completeTask(cmd.text)) Result(true, true, "Marked ${cmd.text} done.") else Result(true, false, "I couldn't find that open task.")
+            CompanionAction.JOURNAL -> if (companion.addJournal(cmd.text)) Result(true, true, "Added that to your journal.") else Result(true, false, "I couldn't save the journal entry.")
+            CompanionAction.EXPENSE -> if (companion.addLedger("expense", cmd.cents, cmd.text, cmd.text)) Result(true, true, "Recorded an expense of ${money(cmd.cents)}.") else Result(true, false, "I couldn't record that expense.")
+            CompanionAction.INCOME -> if (companion.addLedger("income", cmd.cents, cmd.text, cmd.text)) Result(true, true, "Recorded income of ${money(cmd.cents)}.") else Result(true, false, "I couldn't record that income.")
+            CompanionAction.FINANCE_TOTAL -> Result(true, true, "Your recorded expenses total ${money(companion.ledgerTotal("expense"))}; income totals ${money(companion.ledgerTotal("income"))}.")
+            CompanionAction.ADD_LIST -> if (companion.addListItem(cmd.text)) Result(true, true, "Added ${cmd.text} to your list.") else Result(true, false, "I couldn't add that item.")
+            CompanionAction.SHOW_LIST -> {
+                val items = companion.listItems()
+                Result(true, true, if (items.isEmpty()) "Your grocery list is empty." else "Your grocery list has: ${items.take(10).joinToString(", ")}.")
+            }
+            CompanionAction.CHECK_LIST -> if (companion.checkListItem(cmd.text)) Result(true, true, "Checked off ${cmd.text}.") else Result(true, false, "I couldn't find that list item.")
+        }
     }
 
     // ---- Apps ----
