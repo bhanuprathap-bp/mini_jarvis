@@ -1,14 +1,21 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # Keeps llama-server running: restarts it when it exits or stops answering, with a growing pause between quick crashes.
-# Started inside tmux by start-llama.sh. Settings come from ~/.jarvis/llama.conf. Log: ~/.jarvis/llama.log
+# Started inside tmux by start-llama.sh. Settings come from ~/.jarvis/llama.conf.
 JARVIS_DIR="${JARVIS_DIR:-$HOME/.jarvis}"
 # shellcheck disable=SC1091
 [ -f "$JARVIS_DIR/llama.conf" ] && . "$JARVIS_DIR/llama.conf"
 : "${MODEL:=$HOME/jarvis/models/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf}"
 : "${HOST:=127.0.0.1}" "${PORT:=8080}" "${CTX:=4096}" "${THREADS:=4}" "${PARALLEL:=1}" "${CACHE_RAM:=512}"
 : "${WATCHDOG_GRACE:=90}" "${WATCHDOG_EVERY:=20}"
-LOG="$JARVIS_DIR/llama.log"
+LOG_DIR="${LOG_DIR:-$HOME/storage/downloads/JarvisLogs}"
 mkdir -p "$JARVIS_DIR"
+if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ] && : >>"$LOG_DIR/llama-termux.log" 2>/dev/null; then
+  LOG="$LOG_DIR/llama-termux.log"
+else
+  LOG="$JARVIS_DIR/llama.log"
+  echo "$(date '+%F %T') shared Downloads unavailable; run termux-setup-storage to enable it" >>"$LOG"
+  echo "Jarvis: Termux shared Downloads is unavailable; logging to $LOG. Run termux-setup-storage to enable Downloads/JarvisLogs." >&2
+fi
 
 # Only pass options this build of llama-server knows, so a missing flag can never cause a crash loop.
 HELP="$(llama-server --help 2>&1)"

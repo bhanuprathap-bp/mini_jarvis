@@ -15,7 +15,7 @@ flowchart LR
   MIC[AudioRecord 16 kHz] --> KWS[Sherpa keyword spotter: Hey Jarvis]
   KWS -->|wake| TR[LatencyTrace begins + local model warm-up]
   TR --> LANG{Speech language}
-  LANG -->|English| ASR[Sherpa Kroko streaming ASR]
+  LANG -->|English| ASR[Sherpa Kroko streaming ASR: 4-path beam search]
   LANG -->|Hindi/Hinglish| GOO[Google SpeechRecognizer hi-IN]
   ASR --> EARLY[early accept: short complete command after 0.6-0.8 s of quiet]
   EARLY --> ROUTE
@@ -101,6 +101,9 @@ stateDiagram-v2
   Healthy --> Down: crash or hang
   note right of Down: Termux supervisor restarts it, watchdog kills a hung one, boot script starts it after reboot
 ```
+
+Embedded server output is written to `/storage/emulated/0/Download/JarvisLogs/llama.log` through MediaStore on Android 10+.
+The optional Termux server writes `/storage/emulated/0/Download/JarvisLogs/llama-termux.log` when shared-storage access is available.
 
 ## 6. Memory and learning
 ```mermaid

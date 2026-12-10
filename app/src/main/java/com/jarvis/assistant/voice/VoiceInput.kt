@@ -207,6 +207,8 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                                 tokens = File(dir, "tokens.txt").absolutePath,
                                 numThreads = 2,
                             ),
+                            decodingMethod = "modified_beam_search",
+                            maxActivePaths = 4,
                             enableEndpoint = true,
                             endpointConfig = EndpointConfig(
                                 rule1 = EndpointRule(false, 2.4f, 0f),
