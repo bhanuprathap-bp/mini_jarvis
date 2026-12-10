@@ -16,6 +16,10 @@ class CompanionStore(context: Context) : SQLiteOpenHelper(
         db.execSQL("CREATE TABLE list_item (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)")
     }
 
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Version 1 has no migrations yet. Keep existing companion data intact.
+    }
+
     fun addTask(text: String): Boolean = insert("task", ContentValues().apply {
         put("text", text.trim()); put("created", System.currentTimeMillis())
     }) >= 0
