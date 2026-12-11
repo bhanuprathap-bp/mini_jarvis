@@ -24,6 +24,10 @@ import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OnlineStream
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.File
+import java.io.FileOutputStream
+import org.json.JSONObject
+import org.vosk.Model
+import org.vosk.Recognizer
 
 /** The "Hey Jarvis" keyword model: a 17 MB download, of which only ~5 MB of int8 files are kept. */
 object WakeModel {
@@ -37,7 +41,8 @@ object WakeModel {
     /** Listened for while Jarvis speaks: "stop" cuts it off even when the words are drowned by its own voice. */
     const val STOP_KEYWORD = "▁ST O P :2.0 #0.15 @STOP"
     fun dir(context: Context) = File(context.filesDir, "kws")
-    fun isInstalled(context: Context) = KEEP_FILES.all { File(dir(context), it).exists() }
+    fun isInstalled(context: Context) =
+        VoskWakeModel.isBundled(context) || KEEP_FILES.all { File(dir(context), it).exists() }
 }
 
 /** Offline English speech recognition for commands (Kroko streaming zipformer, ~70 MB). */
@@ -46,6 +51,41 @@ object SpeechModel {
     val KEEP_FILES = setOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
     fun dir(context: Context) = File(context.filesDir, "asr")
     fun isInstalled(context: Context) = KEEP_FILES.all { File(dir(context), it).exists() }
+}
+
+/** Naomi's proven local wake model, bundled so the default wake word needs no separate download. */
+object VoskWakeModel {
+    private const val ASSET_ROOT = "vosk-model-en"
+    private const val INSTALLED_MARKER = "uuid"
+
+    fun isBundled(context: Context): Boolean =
+        context.assets.list(ASSET_ROOT)?.contains(INSTALLED_MARKER) == true
+
+    fun install(context: Context): File {
+        val target = File(context.filesDir, "vosk-wake")
+        if (File(target, INSTALLED_MARKER).exists()) return target
+        val staging = File(context.filesDir, "vosk-wake.new").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        copyAssetTree(context, ASSET_ROOT, staging)
+        target.deleteRecursively()
+        if (!staging.renameTo(target)) error("Could not install the bundled wake model")
+        return target
+    }
+
+    private fun copyAssetTree(context: Context, assetPath: String, target: File) {
+        val children = context.assets.list(assetPath).orEmpty()
+        if (children.isEmpty()) {
+            target.parentFile?.mkdirs()
+            context.assets.open(assetPath).use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            }
+            return
+        }
+        target.mkdirs()
+        children.forEach { child -> copyAssetTree(context, "$assetPath/$child", File(target, child)) }
+    }
 }
 
 /**
@@ -58,6 +98,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var spotter: KeywordSpotter? = null
     @Volatile private var recognizer: OnlineRecognizer? = null
+    @Volatile private var voskModel: Model? = null
     @Volatile private var running = false
     /** Set by [release]; a model load still in progress must not bring the microphone back. */
     @Volatile private var released = false
@@ -146,7 +187,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
 
     /** Whether the microphone is open. */
     val isListening get() = running
-    val hasWakeWord get() = spotter != null
+    val hasWakeWord get() = voskModel != null || spotter != null
 
     /**
      * Keep listening while Jarvis says [spoken], so the user can interrupt by talking (or by saying
@@ -173,7 +214,15 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         if (released) return
         Thread {
             val errors = mutableListOf<String>()
-            if (spotter == null && WakeModel.isInstalled(context)) {
+            if (voskModel == null && customWakePhrase.isEmpty() && VoskWakeModel.isBundled(context)) {
+                try {
+                    voskModel = Model(VoskWakeModel.install(context).absolutePath)
+                } catch (e: Throwable) {
+                    Log.e(TAG, "Vosk wake model failed to load", e)
+                    errors += "The wake word couldn't start. Try restarting Jarvis."
+                }
+            }
+            if (spotter == null && (customWakePhrase.isNotEmpty() || voskModel == null) && WakeModel.isInstalled(context)) {
                 try {
                     val dir = WakeModel.dir(context)
                     File(dir, "jarvis_keywords.txt").writeText(WakeModel.KEYWORDS)
@@ -233,6 +282,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 // Turned off while loading: free what was just loaded and stay quiet.
                 spotter?.release(); spotter = null
                 recognizer?.release(); recognizer = null
+                voskModel?.close(); voskModel = null
                 return@Thread
             }
             main.post { if (!released) ready(errors.firstOrNull()) }
@@ -261,6 +311,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         cancelCommand()
         spotter?.release(); spotter = null
         recognizer?.release(); recognizer = null
+        voskModel?.close(); voskModel = null
     }
 
     /**
@@ -357,6 +408,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         }
         var record: AudioRecord? = null
         var wakeStream: OnlineStream? = null
+        var voskWake: Recognizer? = null
         var streamPhrase = ""
         var echoCanceller: AcousticEchoCanceler? = null
         var noiseSuppressor: NoiseSuppressor? = null
@@ -382,6 +434,11 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             }.getOrNull()
             if (record.state != AudioRecord.STATE_INITIALIZED) return MicExit.FAILED
             record.startRecording()
+            if (customWakePhrase.isEmpty()) {
+                voskWake = voskModel?.let { model ->
+                    Recognizer(model, SAMPLE_RATE.toFloat(), VOSK_WAKE_GRAMMAR).apply { setWords(true) }
+                }
+            }
             val pcm = ShortArray(SAMPLE_RATE / 10) // 100 ms
             var errorReads = 0
             var zeroReads = 0
@@ -437,6 +494,26 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 recent.addLast(samples)
                 while (recent.size > 15) recent.removeFirst()
                 if (checkBargeIn(samples)) continue
+                if (voskWake != null && wakeEnabled && !(speakingWords != null && speakingSaysName)) {
+                    if (voskWake.acceptWaveForm(pcm, n)) {
+                        val result = JSONObject(voskWake.result)
+                        val text = result.optString("text").trim().lowercase()
+                        if (text in VOSK_WAKE_PHRASES && wakeCandidateAccepted(result)) {
+                            lastWakeWord = text
+                            wakeWordCount++
+                            Log.i(TAG, "Vosk wake word detected: $text")
+                            synchronized(lock) {
+                                afterWake.clear()
+                                afterWake.addAll(recent)
+                                capturing = recognizer != null
+                            }
+                            recent.clear()
+                            speechSinceWake = false
+                            main.post { onWake() }
+                        }
+                    }
+                    continue
+                }
                 val kws = spotter
                 if (kws != null && wakeEnabled && !(speakingWords != null && speakingSaysName)) {
                     val phrase = customWakePhrase
@@ -484,8 +561,23 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             wakeStream?.release()
             echoStream?.release(); echoStream = null; echoFor = null
             stopStream?.release(); stopStream = null
+            voskWake?.close()
         }
         return MicExit.STOPPED
+    }
+
+    private fun wakeCandidateAccepted(result: JSONObject): Boolean {
+        val words = result.optJSONArray("result") ?: return true
+        var minimum = 1.0
+        var duration = -1.0
+        for (i in 0 until words.length()) {
+            val word = words.optJSONObject(i) ?: continue
+            minimum = minOf(minimum, word.optDouble("conf", 1.0))
+            if (word.optString("word") == "jarvis") {
+                duration = word.optDouble("end", 0.0) - word.optDouble("start", 0.0)
+            }
+        }
+        return minimum >= VOSK_MIN_CONFIDENCE && (duration < 0 || duration in 0.20..0.90)
     }
 
     /**
@@ -638,6 +730,14 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
 
         private fun rms(x: FloatArray) = MicGain.rms(x)
         private const val MAX_COMMAND_MS = 20_000L
+        private const val VOSK_WAKE_GRAMMAR =
+            "[\"hey jarvis\", \"hi jarvis\", \"hello jarvis\", \"good morning jarvis\", " +
+                "\"good night jarvis\", \"okay jarvis\", \"jarvis\", \"[unk]\"]"
+        private val VOSK_WAKE_PHRASES = setOf(
+            "jarvis", "hey jarvis", "hi jarvis", "hello jarvis",
+            "good morning jarvis", "good night jarvis", "okay jarvis",
+        )
+        private const val VOSK_MIN_CONFIDENCE = 0.88
 
         private val LEADING_YES = Regex("^(?i)yes[,.!?]*\\s+")
 

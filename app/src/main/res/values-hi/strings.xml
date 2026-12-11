@@ -196,7 +196,7 @@
     <string name="item_bg_title">बैकग्राउंड में चलना</string>
     <string name="item_bg_sub">स्क्रीन बंद होने पर भी Jarvis को सुनते रहने देता है</string>
     <string name="item_wake_title">जगाने वाला शब्द</string>
-    <string name="item_wake_sub">ऑफ़लाइन \"Hey Jarvis\" पहचान · 17 MB</string>
+    <string name="item_wake_sub">ऑफ़लाइन \"Hey Jarvis\" पहचान · पहले से मौजूद</string>
     <string name="item_speech_title">आवाज़ पहचान</string>
     <string name="item_speech_sub">आपके आदेश ऑफ़लाइन समझता है · 57 MB</string>
     <string name="item_voice_title">Kokoro आवाज़</string>

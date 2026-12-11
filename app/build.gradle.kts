@@ -130,6 +130,8 @@ dependencies {
     // downloaded on the first build (too big to keep in git).
     implementation(files(sherpaAar).builtBy(fetchSherpaOnnx))
     implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("com.alphacephei:vosk-android:0.3.47")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

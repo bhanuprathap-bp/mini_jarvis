@@ -198,7 +198,7 @@
     <string name="item_bg_title">Background power</string>
     <string name="item_bg_sub">Keeps Jarvis listening with the screen off</string>
     <string name="item_wake_title">Wake word</string>
-    <string name="item_wake_sub">Offline \"Hey Jarvis\" detector · 17 MB</string>
+    <string name="item_wake_sub">Offline \"Hey Jarvis\" detector · built in</string>
     <string name="item_speech_title">Speech recognition</string>
     <string name="item_speech_sub">Understands your commands offline · 57 MB</string>
     <string name="item_voice_title">Kokoro voice</string>
