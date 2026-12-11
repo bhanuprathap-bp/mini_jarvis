@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.jarvis.assistant.R
@@ -130,10 +131,10 @@ class SettingsFragment : Fragment() {
         val power = context.getSystemService(PowerManager::class.java) ?: return
         if (power.isIgnoringBatteryOptimizations(context.packageName)) return
         try {
-            startActivity(Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+            startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                 Uri.parse("package:${context.packageName}")))
         } catch (_: Exception) {
-            try { startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATIONS_SETTINGS)) } catch (_: Exception) {}
+            try { startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
         }
     }
 
