@@ -262,6 +262,11 @@ class Settings(context: Context) {
         get() = prefs.getString("speech_lang", "en") ?: "en"
         set(v) = prefs.edit().putString("speech_lang", if (v == "hi") "hi" else "en").apply()
 
+    /** Use Android/Google recognition for commands in Auto/Online mode, like Naomi. */
+    var useAndroidSpeechRecognizer: Boolean
+        get() = prefs.getBoolean("android_speech", false)
+        set(v) = prefs.edit().putBoolean("android_speech", v).apply()
+
     /** Ask before placing calls or sending messages. */
     var confirmSensitive: Boolean
         get() = prefs.getBoolean("confirm_sensitive", true)

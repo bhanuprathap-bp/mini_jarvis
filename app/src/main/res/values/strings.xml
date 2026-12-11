@@ -86,6 +86,8 @@
     <string name="section_assistant">Assistant</string>
     <string name="which_ai">Which AI answers</string>
     <string name="voice_command_language">Voice command language</string>
+    <string name="use_android_speech">Use Android speech recognition (Naomi)</string>
+    <string name="use_android_speech_hint">Uses Android/Google en-IN recognition and command alternatives in Auto/Online mode. Offline mode always uses the on-device recognizer.</string>
     <string name="confirm_sensitive">Ask before calls and messages</string>
     <string name="share_memory_cloud">Let cloud AI see my memories</string>
     <string name="autostart_local_model">Start the on-phone model automatically</string>

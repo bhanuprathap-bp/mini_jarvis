@@ -51,6 +51,11 @@ object AssistantSection {
             langHint.setText(langText(lang))
         }
 
+        view.findViewById<MaterialSwitch>(R.id.androidSpeechSwitch).apply {
+            isChecked = settings.useAndroidSpeechRecognizer
+            setOnCheckedChangeListener { _, checked -> settings.useAndroidSpeechRecognizer = checked }
+        }
+
         view.findViewById<MaterialSwitch>(R.id.confirmSwitch).apply {
             isChecked = settings.confirmSensitive
             setOnCheckedChangeListener { _, checked -> settings.confirmSensitive = checked }

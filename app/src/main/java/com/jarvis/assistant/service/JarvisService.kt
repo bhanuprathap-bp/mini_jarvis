@@ -441,9 +441,12 @@ class JarvisService : Service() {
     private fun wakePrompt(): String = greeting.takeGreeting() ?: "Yes?"
 
     /** Offline English recognition, unless the user chose Hindi/Hinglish (then Google's recognizer is used). */
-    private val useOfflineAsr get() = voice.canTranscribe && settings.speechLanguage == "en"
+    private val useOfflineAsr get() =
+        voice.canTranscribe &&
+            settings.speechLanguage == "en" &&
+            (settings.aiMode == AiMode.OFFLINE || !settings.useAndroidSpeechRecognizer)
 
-    private fun googleLanguage(): String? = if (settings.speechLanguage == "hi") "hi-IN" else null
+    private fun googleLanguage(): String = if (settings.speechLanguage == "hi") "hi-IN" else "en-IN"
 
     private fun onHeard(text: String?, followUp: Boolean = false, interrupted: Boolean = false) {
         if (state != State.LISTENING_COMMAND) return
