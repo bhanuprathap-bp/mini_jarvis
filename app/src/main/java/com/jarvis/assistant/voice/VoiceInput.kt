@@ -11,6 +11,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import com.k2fsa.sherpa.onnx.EndpointConfig
@@ -412,6 +413,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         var streamPhrase = ""
         var echoCanceller: AcousticEchoCanceler? = null
         var noiseSuppressor: NoiseSuppressor? = null
+        var wakeLock: PowerManager.WakeLock? = null
         try {
             val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
             // The "voice call" source switches on the phone's echo cancellation, so Jarvis's own voice
@@ -434,6 +436,10 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             }.getOrNull()
             if (record.state != AudioRecord.STATE_INITIALIZED) return MicExit.FAILED
             record.startRecording()
+            wakeLock = context.getSystemService(PowerManager::class.java)?.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "jarvis:wake-listening",
+            )?.apply { acquire() }
             if (customWakePhrase.isEmpty()) {
                 voskWake = voskModel?.let { model ->
                     Recognizer(model, SAMPLE_RATE.toFloat(), VOSK_WAKE_GRAMMAR).apply { setWords(true) }
@@ -561,6 +567,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             wakeStream?.release()
             echoStream?.release(); echoStream = null; echoFor = null
             stopStream?.release(); stopStream = null
+            runCatching { if (wakeLock?.isHeld == true) wakeLock?.release() }
             voskWake?.close()
         }
         return MicExit.STOPPED
