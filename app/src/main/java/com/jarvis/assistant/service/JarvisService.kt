@@ -1244,6 +1244,7 @@ class JarvisService : Service() {
         /** For automatic starts (boot, phone control connecting): only if the user left Jarvis on. */
         fun startIfSwitchedOn(context: Context) {
             val settings = Settings(context)
+            if (settings.alwaysListening) settings.wakeWordEnabled = true
             if (settings.switchedOn || settings.alwaysListening) start(context)
         }
 

@@ -435,17 +435,17 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true } else null
             }.getOrNull()
             if (record.state != AudioRecord.STATE_INITIALIZED) return MicExit.FAILED
-            record.startRecording()
-            wakeLock = context.getSystemService(PowerManager::class.java)?.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                "jarvis:wake-listening",
-            )?.apply { acquire() }
             if (customWakePhrase.isEmpty()) {
                 voskWake = voskModel?.let { model ->
                     Recognizer(model, SAMPLE_RATE.toFloat(), VOSK_WAKE_GRAMMAR).apply { setWords(true) }
                 }
             }
-            val pcm = ShortArray(SAMPLE_RATE / 10) // 100 ms
+            record.startRecording()
+            wakeLock = context.getSystemService(PowerManager::class.java)?.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "jarvis:wake-listening",
+            )?.apply { acquire() }
+            val pcm = ShortArray(SAMPLE_RATE / 5) // 200 ms, matching the proven Naomi wake loop
             var errorReads = 0
             var zeroReads = 0
             var reads = 0
