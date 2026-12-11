@@ -223,6 +223,8 @@ class JarvisService : Service() {
             }
             ACTION_SHUTDOWN -> {
                 settings.switchedOn = false
+                settings.alwaysListening = false
+                settings.wakeWordEnabled = false
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -362,6 +364,10 @@ class JarvisService : Service() {
 
     private fun onWakeWord() {
         if (destroyed) return
+        // Show the wake response immediately, before command recognition starts.
+        // The accessibility service owns the floating overlay and may take a moment
+        // to render it while the command listener is being armed.
+        island { it.listening(if (useOfflineAsr) ({ voice.partialText }) else null, { voice.level }) }
         if (state != State.LISTENING_COMMAND) {
             trace.begin("wake")
             warmLocalModel()
@@ -1155,7 +1161,7 @@ class JarvisService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_jarvis)
             .setContentTitle("Jarvis")
-            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
@@ -1226,14 +1232,19 @@ class JarvisService : Service() {
 
         /** Turns Jarvis off and keeps it off until the user turns it on again. */
         fun stop(context: Context) {
-            Settings(context).switchedOn = false
+            Settings(context).apply {
+                switchedOn = false
+                alwaysListening = false
+                wakeWordEnabled = false
+            }
             // stopService never creates the service, unlike sending it a "shut down" intent.
             context.stopService(Intent(context, JarvisService::class.java))
         }
 
         /** For automatic starts (boot, phone control connecting): only if the user left Jarvis on. */
         fun startIfSwitchedOn(context: Context) {
-            if (Settings(context).switchedOn) start(context)
+            val settings = Settings(context)
+            if (settings.switchedOn || settings.alwaysListening) start(context)
         }
 
     }

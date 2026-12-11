@@ -8,6 +8,7 @@ import androidx.fragment.app.Fragment
 import com.jarvis.assistant.R
 import com.jarvis.assistant.Settings
 import com.jarvis.assistant.databinding.ActivityMainBinding
+import com.jarvis.assistant.service.JarvisService
 
 /** Home / Models / Settings, switched with the bottom bar. */
 class MainActivity : AppCompatActivity() {
@@ -45,6 +46,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun goTo(tabId: Int) { ui.nav.selectedItemId = tabId }
+
+    override fun onResume() {
+        super.onResume()
+        // Re-arm an enabled wake listener if Android killed the foreground service while
+        // the app was away. The service itself remains the owner of the microphone.
+        if (Settings(this).alwaysListening) {
+            JarvisService.startIfSwitchedOn(this)
+        }
+    }
 
     private fun show(fragment: Fragment) {
         supportFragmentManager.beginTransaction().replace(R.id.pages, fragment).commit()
