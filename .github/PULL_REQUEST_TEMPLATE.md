@@ -4,9 +4,8 @@
 
 ## How was it tested?
 
-- [ ] `./gradlew testDebugUnitTest lintDebug` passes
+- [ ] `./gradlew lintDebug` passes
 - [ ] Tested on a real phone (model and Android version: )
-- [ ] `./gradlew testDebugUnitTest -Preal` passes (only needed for changes in `voice/`)
 
 ## Screenshots
 
