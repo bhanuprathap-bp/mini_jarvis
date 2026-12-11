@@ -290,7 +290,7 @@ class JarvisService : Service() {
         island { it.hide() }
         if (!startFailed) {
             voice.release()
-            google.cancel()
+            google.destroy()
             speaker.shutdown()
         }
         runtime.onStatus = null

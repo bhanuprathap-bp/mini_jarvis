@@ -8,6 +8,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -111,6 +112,12 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     @Volatile var autoGain = true
     private val micGain = MicGain() // audio thread only
     val gain get() = if (autoGain) micGain.gain else 1f
+    @Volatile var lastWakeWord = ""
+        private set
+    @Volatile var wakeWordCount = 0
+        private set
+    @Volatile var lastMicProblem = ""
+        private set
 
     // Command state, touched by the audio thread and main thread.
     private val lock = Any()
@@ -326,6 +333,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 MicExit.STOPPED -> return
                 MicExit.RESTART -> Unit // switching microphone mode on purpose: reopen at once, not a failure
                 MicExit.FAILED, MicExit.BLOCKED -> {
+                    lastMicProblem = exit.name.lowercase()
                     if (SystemClock.elapsedRealtime() - startedAt > 30_000) failures = 0 // it was healthy for a while
                     failures++
                     if (exit == MicExit.BLOCKED) blocked++
@@ -351,6 +359,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         var wakeStream: OnlineStream? = null
         var streamPhrase = ""
         var echoCanceller: AcousticEchoCanceler? = null
+        var noiseSuppressor: NoiseSuppressor? = null
         try {
             val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
             // The "voice call" source switches on the phone's echo cancellation, so Jarvis's own voice
@@ -367,6 +376,9 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             )
             if (withEcho) echoCanceller = runCatching {
                 if (AcousticEchoCanceler.isAvailable()) AcousticEchoCanceler.create(record.audioSessionId)?.apply { enabled = true } else null
+            }.getOrNull()
+            noiseSuppressor = runCatching {
+                if (NoiseSuppressor.isAvailable()) NoiseSuppressor.create(record.audioSessionId)?.apply { enabled = true } else null
             }.getOrNull()
             if (record.state != AudioRecord.STATE_INITIALIZED) return MicExit.FAILED
             record.startRecording()
@@ -441,6 +453,9 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                         kws.decode(stream)
                         val hit = kws.getResult(stream).keyword
                         if (hit.isNotBlank()) {
+                            lastWakeWord = hit
+                            wakeWordCount++
+                            Log.i(TAG, "wake word detected: $hit (audioLevel=${"%.3f".format(this@VoiceInput.level)}, gain=${"%.1f".format(gain)})")
                             kws.reset(stream)
                             synchronized(lock) {
                                 afterWake.clear()
@@ -465,6 +480,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             runCatching { record?.stop() }
             record?.release()
             echoCanceller?.release()
+            noiseSuppressor?.release()
             wakeStream?.release()
             echoStream?.release(); echoStream = null; echoFor = null
             stopStream?.release(); stopStream = null
