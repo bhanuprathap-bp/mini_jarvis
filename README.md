@@ -213,7 +213,7 @@ You need **JDK 17+** and the **Android SDK** (API 35). Android Studio provides b
 git clone https://github.com/judejulius/jarvis.git
 cd jarvis
 ./gradlew assembleDebug        # the first build downloads sherpa-onnx (50 MB)
-adb install -r app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Run the tests:

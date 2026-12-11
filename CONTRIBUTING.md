@@ -21,7 +21,7 @@ You need:
 git clone https://github.com/judejulius/jarvis.git
 cd jarvis
 ./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The first build downloads the official sherpa-onnx Android library (about 50 MB) into `app/libs/` and checks its SHA-256. It's not stored in git.

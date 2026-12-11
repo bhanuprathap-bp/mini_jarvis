@@ -21,15 +21,6 @@ android {
         }
     }
 
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a")
-            isUniversalApk = false
-        }
-    }
-
     // Release signing comes from environment variables (set by the release workflow from repository
     // secrets). Without them, release builds are unsigned and only debug builds can be installed.
     val keystore = System.getenv("JARVIS_KEYSTORE")
