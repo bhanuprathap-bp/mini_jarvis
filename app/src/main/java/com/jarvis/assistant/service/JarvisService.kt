@@ -1235,5 +1235,6 @@ class JarvisService : Service() {
         fun startIfSwitchedOn(context: Context) {
             if (Settings(context).switchedOn) start(context)
         }
+
     }
 }

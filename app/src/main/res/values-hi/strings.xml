@@ -46,6 +46,8 @@
     <string name="preview_voice">आवाज़ सुनें</string>
     <string name="section_listening">सुनना</string>
     <string name="listen_wake_word">जगाने वाले शब्द के लिए सुनते रहें</string>
+    <string name="always_listening_wake_word">हमेशा सुनने वाला जगाने का शब्द</string>
+    <string name="microphone_permission_needed">हमेशा सुनने के लिए माइक्रोफ़ोन की अनुमति ज़रूरी है।</string>
     <string name="change_wake_phrase">जगाने वाला वाक्य बदलें</string>
     <string name="start_on_boot">फ़ोन चालू होने पर शुरू करें</string>
     <string name="interrupt_by_talking">बोलकर बीच में रोकें</string>

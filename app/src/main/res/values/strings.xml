@@ -46,6 +46,8 @@
     <string name="preview_voice">Preview voice</string>
     <string name="section_listening">Listening</string>
     <string name="listen_wake_word">Listen for the wake word</string>
+    <string name="always_listening_wake_word">Always-listening wake word</string>
+    <string name="microphone_permission_needed">Microphone permission is required for always listening.</string>
     <string name="change_wake_phrase">Change wake phrase</string>
     <string name="start_on_boot">Start when the phone turns on</string>
     <string name="interrupt_by_talking">Interrupt by talking</string>
