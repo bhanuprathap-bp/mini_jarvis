@@ -16,6 +16,9 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        ndk {
+            abiFilters += setOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
 
     splits {
@@ -83,7 +86,12 @@ android {
     }
     packaging {
         jniLibs {
-            excludes += "**/x86/*.so" // The speech AAR also contains 32-bit x86.
+            excludes += setOf(
+                "**/armeabi/*.so",
+                "**/mips/*.so",
+                "**/mips64/*.so",
+                "**/x86/*.so",
+            )
             useLegacyPackaging = true // compress native libraries: much smaller APK to sideload
         }
         resources {
