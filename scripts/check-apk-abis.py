@@ -4,12 +4,12 @@ from pathlib import Path
 from zipfile import ZipFile
 
 # ELF class (32/64 bit) and e_machine for each Android ABI.
-ARCH = {"armeabi-v7a": (1, 40), "arm64-v8a": (2, 183), "x86_64": (2, 62)}
+ARCH = {"armeabi-v7a": (1, 40)}
 variant = sys.argv[1]
 directory = Path("app/build/outputs/apk") / variant
-for name in [*ARCH, "universal"]:
+for name in ARCH:
     apk = directory / f"app-{name}-{variant}.apk"
-    expected = set(ARCH) if name == "universal" else {name}
+    expected = {name}
     with ZipFile(apk) as package:
         libraries = [p for p in package.namelist() if p.startswith("lib/") and p.endswith(".so")]
         packaged = {p.split("/")[1] for p in libraries}

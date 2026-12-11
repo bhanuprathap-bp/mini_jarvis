@@ -114,7 +114,7 @@ Routine steps run locally on an unlocked phone. If a step fails, Jarvis tells yo
 
 ### Requirements
 - Android 8.0 (API 26) or newer.
-- An Android phone or emulator using `arm64-v8a`, `armeabi-v7a` (32-bit ARM), or `x86_64`. Choose the APK for your device, or use the universal APK if you are unsure.
+- An Android phone using `armeabi-v7a` (32-bit ARM).
 - About 300 MB of free space: the app plus 175 MB of voice models, downloaded in the app.
 - An API key for a cloud model, **or** a computer running LM Studio or Ollama.
 
@@ -213,7 +213,7 @@ You need **JDK 17+** and the **Android SDK** (API 35). Android Studio provides b
 git clone https://github.com/judejulius/jarvis.git
 cd jarvis
 ./gradlew assembleDebug        # the first build downloads sherpa-onnx (50 MB)
-adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
+adb install -r app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
 ```
 
 Run the tests:
@@ -284,7 +284,7 @@ Ideas we'd love help with:
 
 - [ ] More languages for the wake word, speech recognition and voice
 - [x] Custom wake words. In **Settings → Listening → Wake phrase**, add an English phrase or clear it to restore the default. “Hey Jarvis” and “Jarvis” also work with a custom phrase.
-- [x] 32-bit ARM and x86_64 builds
+- [x] 32-bit ARM (`armeabi-v7a`) build
 - [x] Task history with replay of each step. Open **Home → Task history**, choose a task, and use **Previous** and **Next** to review what happened. The latest 100 saved tasks stay on your phone. You can delete individual entries, clear the history, or turn off recording in Settings.
 - [x] Per-app tips that help the model. Common apps such as WhatsApp, YouTube and Gmail have built-in tips. Add your own in **Settings → About you → Tips for apps**, one per line, e.g. `WhatsApp: the search icon is at the top right`.
 - [x] Translations of the app interface. The app is available in English and Hindi; it follows the phone's language, and on Android 13+ you can choose it per app. See [CONTRIBUTING.md](CONTRIBUTING.md#translating-the-app) to add another language.

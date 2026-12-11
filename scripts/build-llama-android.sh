@@ -13,7 +13,7 @@ if [[ ! -f "$NDK/build/cmake/android.toolchain.cmake" ]]; then
   echo "Set ANDROID_NDK_HOME to an installed Android NDK." >&2
   exit 2
 fi
-if [[ $# == 0 ]]; then set -- arm64-v8a armeabi-v7a x86_64; fi
+if [[ $# == 0 ]]; then set -- armeabi-v7a; fi
 
 mkdir -p "$WORK"
 if [[ ! -d "$WORK/llama.cpp/.git" ]]; then
@@ -26,9 +26,7 @@ build_abi() (
   local out="$ROOT/app/src/main/jniLibs/$abi/libllama_server.so"
   local flags=()
   case "$abi" in
-    arm64-v8a) flags+=("-DGGML_CPU_ARM_ARCH=${LLAMA_ARM_ARCH:-armv8.2-a+dotprod+fp16}") ;;
     armeabi-v7a) ;;
-    x86_64) flags+=(-DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_BMI2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF) ;;
     *) echo "Unknown ABI $abi" >&2; exit 2 ;;
   esac
   cmake -S "$WORK/llama.cpp" -B "$build" \
