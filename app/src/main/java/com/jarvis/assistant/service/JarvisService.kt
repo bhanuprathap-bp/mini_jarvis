@@ -1031,7 +1031,9 @@ class JarvisService : Service() {
             say(line, interruptible = true) { afterReply() }
             return
         }
-        if (settings.followUp && useOfflineAsr) listen(promptIfQuiet = false, followUp = true)
+        if (settings.followUp && useOfflineAsr && !settings.alwaysListening) {
+            listen(promptIfQuiet = false, followUp = true)
+        }
         else resumeListening()
     }
 
