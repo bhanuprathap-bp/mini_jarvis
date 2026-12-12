@@ -100,6 +100,12 @@
             android:foregroundServiceType="microphone" />
 
         <service
+            android:name=".service.WakeService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
             android:name=".accessibility.JarvisAccessibilityService"
             android:exported="true"
             android:label="Jarvis phone control"

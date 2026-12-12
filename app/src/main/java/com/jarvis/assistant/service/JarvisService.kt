@@ -225,6 +225,7 @@ class JarvisService : Service() {
                 settings.switchedOn = false
                 settings.alwaysListening = false
                 settings.wakeWordEnabled = false
+                WakeService.stop(this)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -279,6 +280,7 @@ class JarvisService : Service() {
 
     override fun onDestroy() {
         destroyed = true
+        WakeService.stop(this)
         unregisterReceiver(screenOff)
         privacyPrefs.unregisterOnSharedPreferenceChangeListener(modeChanged)
         running = false
@@ -1056,6 +1058,11 @@ class JarvisService : Service() {
                 error != null -> update(error)
                 !settings.wakeWordEnabled -> { voice.stop(); update("Ready. Tap the mic to talk.") }
                 !voice.hasWakeWord -> update("Ready. Download the wake word in Settings to use \"${settings.wakePromptPhrase}\".")
+                settings.alwaysListening -> {
+                    voice.stop()
+                    WakeService.start(this)
+                    update("Say \"${settings.wakePromptPhrase}\"")
+                }
                 else -> { voice.start(); update("Say \"${settings.wakePromptPhrase}\"") }
             }
         }
@@ -1237,6 +1244,7 @@ class JarvisService : Service() {
                 alwaysListening = false
                 wakeWordEnabled = false
             }
+            WakeService.stop(context)
             // stopService never creates the service, unlike sending it a "shut down" intent.
             context.stopService(Intent(context, JarvisService::class.java))
         }
