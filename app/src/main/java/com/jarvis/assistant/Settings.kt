@@ -101,7 +101,7 @@ class Settings(context: Context) {
     val wakePromptPhrase get() = customWakePhrase.ifEmpty { com.jarvis.assistant.voice.WakePhrase.DEFAULT }
 
     var wakeWordEnabled: Boolean
-        get() = prefs.getBoolean("wake_enabled", false)
+        get() = prefs.getBoolean("wake_enabled", false) || alwaysListening
         set(v) = prefs.edit().putBoolean("wake_enabled", v).apply()
 
     /** Keep the foreground microphone service running so the wake word works while the UI is closed. */

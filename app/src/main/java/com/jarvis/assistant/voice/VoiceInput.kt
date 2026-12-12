@@ -478,6 +478,13 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 val level = rawLevel * gain
                 this.level = (level * 8).coerceAtMost(1f)
                 if (level > maxOf(MIN_SPEECH_LEVEL, noiseFloor * gain * 3)) speechSinceWake = true
+                // Vosk receives PCM shorts, so feed it the same gain-adjusted signal used by
+                // the sherpa detector. Passing the raw quiet microphone signal defeats autoGain.
+                val wakePcm = if (autoGain && gain > 1f) {
+                    ShortArray(n) { (samples[it] * gain * 32768f).toInt().coerceIn(-32768, 32767).toShort() }
+                } else {
+                    pcm
+                }
 
                 val (session, backlog) = synchronized(lock) {
                     val c = command
@@ -501,7 +508,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 while (recent.size > 15) recent.removeFirst()
                 if (checkBargeIn(samples)) continue
                 if (voskWake != null && wakeEnabled && !(speakingWords != null && speakingSaysName)) {
-                    if (voskWake.acceptWaveForm(pcm, n)) {
+                    if (voskWake.acceptWaveForm(wakePcm, n)) {
                         val result = JSONObject(voskWake.result)
                         val text = result.optString("text").trim().lowercase()
                         if (text in VOSK_WAKE_PHRASES && wakeCandidateAccepted(result)) {

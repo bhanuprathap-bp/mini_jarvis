@@ -1051,7 +1051,7 @@ class JarvisService : Service() {
         voice.echoCancellation = settings.interruptByTalking
         voice.load { error ->
             if (destroyed || state != State.IDLE) return@load
-            voice.wakeEnabled = settings.wakeWordEnabled
+            voice.wakeEnabled = settings.alwaysListening || settings.wakeWordEnabled
             when {
                 error != null -> update(error)
                 !settings.wakeWordEnabled -> { voice.stop(); update("Ready. Tap the mic to talk.") }
