@@ -223,6 +223,9 @@ class JarvisService : Service() {
             }
             ACTION_SHUTDOWN -> {
                 settings.switchedOn = false
+                settings.alwaysListening = false
+                settings.wakeWordEnabled = false
+                WakeService.stop(this)
                 stopSelf()
                 return START_NOT_STICKY
             }
@@ -277,6 +280,7 @@ class JarvisService : Service() {
 
     override fun onDestroy() {
         destroyed = true
+        WakeService.stop(this)
         unregisterReceiver(screenOff)
         privacyPrefs.unregisterOnSharedPreferenceChangeListener(modeChanged)
         running = false
@@ -362,6 +366,10 @@ class JarvisService : Service() {
 
     private fun onWakeWord() {
         if (destroyed) return
+        // Show the wake response immediately, before command recognition starts.
+        // The accessibility service owns the floating overlay and may take a moment
+        // to render it while the command listener is being armed.
+        island { it.listening(if (useOfflineAsr) ({ voice.partialText }) else null, { voice.level }) }
         if (state != State.LISTENING_COMMAND) {
             trace.begin("wake")
             warmLocalModel()
@@ -1023,7 +1031,9 @@ class JarvisService : Service() {
             say(line, interruptible = true) { afterReply() }
             return
         }
-        if (settings.followUp && useOfflineAsr) listen(promptIfQuiet = false, followUp = true)
+        if (settings.followUp && useOfflineAsr && !settings.alwaysListening) {
+            listen(promptIfQuiet = false, followUp = true)
+        }
         else resumeListening()
     }
 
@@ -1045,11 +1055,16 @@ class JarvisService : Service() {
         voice.echoCancellation = settings.interruptByTalking
         voice.load { error ->
             if (destroyed || state != State.IDLE) return@load
-            voice.wakeEnabled = settings.wakeWordEnabled
+            voice.wakeEnabled = settings.alwaysListening || settings.wakeWordEnabled
             when {
                 error != null -> update(error)
                 !settings.wakeWordEnabled -> { voice.stop(); update("Ready. Tap the mic to talk.") }
                 !voice.hasWakeWord -> update("Ready. Download the wake word in Settings to use \"${settings.wakePromptPhrase}\".")
+                settings.alwaysListening -> {
+                    voice.stop()
+                    WakeService.start(this)
+                    update("Say \"${settings.wakePromptPhrase}\"")
+                }
                 else -> { voice.start(); update("Say \"${settings.wakePromptPhrase}\"") }
             }
         }
@@ -1155,7 +1170,7 @@ class JarvisService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_jarvis)
             .setContentTitle("Jarvis")
-            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
@@ -1226,14 +1241,22 @@ class JarvisService : Service() {
 
         /** Turns Jarvis off and keeps it off until the user turns it on again. */
         fun stop(context: Context) {
-            Settings(context).switchedOn = false
+            Settings(context).apply {
+                switchedOn = false
+                alwaysListening = false
+                wakeWordEnabled = false
+            }
+            WakeService.stop(context)
             // stopService never creates the service, unlike sending it a "shut down" intent.
             context.stopService(Intent(context, JarvisService::class.java))
         }
 
         /** For automatic starts (boot, phone control connecting): only if the user left Jarvis on. */
         fun startIfSwitchedOn(context: Context) {
-            if (Settings(context).switchedOn) start(context)
+            val settings = Settings(context)
+            if (settings.alwaysListening) settings.wakeWordEnabled = true
+            if (settings.switchedOn || settings.alwaysListening) start(context)
         }
+
     }
 }

@@ -101,8 +101,13 @@ class Settings(context: Context) {
     val wakePromptPhrase get() = customWakePhrase.ifEmpty { com.jarvis.assistant.voice.WakePhrase.DEFAULT }
 
     var wakeWordEnabled: Boolean
-        get() = prefs.getBoolean("wake_enabled", true)
+        get() = prefs.getBoolean("wake_enabled", false) || alwaysListening
         set(v) = prefs.edit().putBoolean("wake_enabled", v).apply()
+
+    /** Keep the foreground microphone service running so the wake word works while the UI is closed. */
+    var alwaysListening: Boolean
+        get() = prefs.getBoolean("always_listening", false)
+        set(v) = prefs.edit().putBoolean("always_listening", v).apply()
 
     /** Whether the user has Jarvis switched on. Only the user changes this, so "Turn off" sticks. */
     var switchedOn: Boolean

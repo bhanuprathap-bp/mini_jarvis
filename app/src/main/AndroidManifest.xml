@@ -96,6 +96,13 @@
         <service
             android:name=".service.JarvisService"
             android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="microphone" />
+
+        <service
+            android:name=".service.WakeService"
+            android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="microphone" />
 
         <service

@@ -38,7 +38,10 @@ class JarvisAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         // An enabled accessibility service is a good moment to make sure the listener is running.
-        if (Settings(this).wakeWordEnabled) runCatching { JarvisService.startIfSwitchedOn(this) }
+        val settings = Settings(this)
+        if (settings.alwaysListening || settings.wakeWordEnabled) {
+            runCatching { JarvisService.startIfSwitchedOn(this) }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

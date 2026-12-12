@@ -15,13 +15,13 @@ You need:
 
 - **JDK 17 or newer**
 - **Android SDK** with platform 35 and build-tools 35 (Android Studio installs these)
-- An Android device with USB debugging or an x86_64 emulator. Gradle builds APKs for arm64-v8a, armeabi-v7a and x86_64, plus a universal APK.
+- An Android device with USB debugging using the `armeabi-v7a` ABI. Gradle builds an `armeabi-v7a` APK only.
 
 ```bash
 git clone https://github.com/judejulius/jarvis.git
 cd jarvis
 ./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-universal-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The first build downloads the official sherpa-onnx Android library (about 50 MB) into `app/libs/` and checks its SHA-256. It's not stored in git.

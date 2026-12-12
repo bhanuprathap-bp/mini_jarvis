@@ -260,7 +260,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="@string/listen_wake_word"
+                    android:text="@string/always_listening_wake_word"
                     android:textColor="@color/text"
                     tools:ignore="HardcodedText" />
 

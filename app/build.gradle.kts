@@ -16,14 +16,8 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
-    }
-
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
-            isUniversalApk = true
+        ndk {
+            abiFilters += "armeabi-v7a"
         }
     }
 
@@ -83,7 +77,12 @@ android {
     }
     packaging {
         jniLibs {
-            excludes += "**/x86/*.so" // The speech AAR also contains 32-bit x86.
+            excludes += setOf(
+                "**/armeabi/*.so",
+                "**/mips/*.so",
+                "**/mips64/*.so",
+                "**/x86/*.so",
+            )
             useLegacyPackaging = true // compress native libraries: much smaller APK to sideload
         }
         resources {
@@ -130,6 +129,8 @@ dependencies {
     // downloaded on the first build (too big to keep in git).
     implementation(files(sherpaAar).builtBy(fetchSherpaOnnx))
     implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
+    implementation("com.alphacephei:vosk-android:0.3.47")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

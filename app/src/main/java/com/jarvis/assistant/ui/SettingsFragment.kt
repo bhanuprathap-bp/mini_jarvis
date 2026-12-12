@@ -1,7 +1,10 @@
 package com.jarvis.assistant.ui
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.jarvis.assistant.R
@@ -75,9 +78,24 @@ class SettingsFragment : Fragment() {
         refreshers += Setup.bindRows(activity, ui.wakeRow, listOf(Setup.Item.WAKE_WORD, Setup.Item.SPEECH))
         ui.customWake.text = getString(R.string.wake_phrase_value, settings.wakePromptPhrase)
         ui.customWake.setOnClickListener { editWakePhrase() }
-        ui.wakeSwitch.isChecked = settings.wakeWordEnabled
+        ui.wakeSwitch.isChecked = settings.alwaysListening
         ui.bootSwitch.isChecked = settings.startOnBoot
-        ui.wakeSwitch.setOnCheckedChangeListener { _, v -> settings.wakeWordEnabled = v }
+        ui.wakeSwitch.setOnCheckedChangeListener { _, enabled ->
+            settings.alwaysListening = enabled
+            settings.wakeWordEnabled = enabled
+            if (enabled) {
+                if (!JarvisService.start(requireContext())) {
+                    ui.wakeSwitch.isChecked = false
+                    settings.alwaysListening = false
+                    settings.wakeWordEnabled = false
+                    Toast.makeText(requireContext(), R.string.microphone_permission_needed, Toast.LENGTH_SHORT).show()
+                } else {
+                    requestBatteryExemption()
+                }
+            } else {
+                JarvisService.stop(requireContext())
+            }
+        }
         ui.bootSwitch.setOnCheckedChangeListener { _, v -> settings.startOnBoot = v }
         ui.bargeSwitch.isChecked = settings.interruptByTalking
         ui.bargeSwitch.setOnCheckedChangeListener { _, v -> settings.interruptByTalking = v }
@@ -100,11 +118,24 @@ class SettingsFragment : Fragment() {
         ui.rerunSetup.setOnClickListener {
             startActivity(Intent(requireContext(), OnboardingActivity::class.java))
         }
+
         // Assistant behaviour: AI mode, voice language, safety and memory switches, on-phone model status.
         runCatching {
             refreshers += AssistantSection.attach(requireContext(), settings, ui.scroll.getChildAt(0) as ViewGroup)
         }.onFailure { android.util.Log.e("Settings", "could not add the Assistant section", it) }
         return ui.root
+    }
+
+    private fun requestBatteryExemption() {
+        val context = requireContext()
+        val power = context.getSystemService(PowerManager::class.java) ?: return
+        if (power.isIgnoringBatteryOptimizations(context.packageName)) return
+        try {
+            startActivity(Intent(AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:${context.packageName}")))
+        } catch (_: Exception) {
+            try { startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } catch (_: Exception) {}
+        }
     }
 
     private fun editWakePhrase() {
