@@ -42,7 +42,9 @@ class WakeService : Service() {
     private var echoCanceler: AcousticEchoCanceler? = null
     private var noiseSuppressor: NoiseSuppressor? = null
     private var audioThread: Thread? = null
+    private var modelLoadThread: Thread? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    @Volatile private var serviceDestroyed = false
     @Volatile private var listening = false
     @Volatile private var firing = false
     @Volatile private var lastReadMs = 0L
@@ -52,6 +54,7 @@ class WakeService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        serviceDestroyed = false
         createChannel()
     }
 
@@ -70,7 +73,7 @@ class WakeService : Service() {
     }
 
     private fun armWhenReady() {
-        if (!Settings(this).alwaysListening) {
+        if (serviceDestroyed || !Settings(this).alwaysListening) {
             stopSelf()
             return
         }
@@ -78,11 +81,12 @@ class WakeService : Service() {
             startWake(model!!)
             return
         }
-        Thread {
+        if (modelLoadThread != null) return
+        modelLoadThread = Thread {
             try {
                 val loaded = Model(VoskWakeModel.install(this).absolutePath)
                 main.post {
-                    if (isDestroyed || !Settings(this).alwaysListening) {
+                    if (serviceDestroyed || !Settings(this).alwaysListening) {
                         loaded.close()
                     } else {
                         model = loaded
@@ -90,10 +94,14 @@ class WakeService : Service() {
                     }
                 }
             } catch (e: Throwable) {
-                Log.e(TAG, "Vosk wake model load failed", e)
-                main.post { stopSelf() }
+                if (!serviceDestroyed && e !is InterruptedException) {
+                    Log.e(TAG, "Vosk wake model load failed", e)
+                    main.post {
+                        if (!serviceDestroyed) stopSelf()
+                    }
+                }
             }
-        }.start()
+        }.also { it.start() }
     }
 
     @Suppress("MissingPermission")
@@ -250,6 +258,9 @@ class WakeService : Service() {
     }
 
     override fun onDestroy() {
+        serviceDestroyed = true
+        modelLoadThread?.interrupt()
+        modelLoadThread = null
         main.removeCallbacksAndMessages(null)
         stopWake()
         model?.close()
